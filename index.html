@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>아핀 암호</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Noto+Sans+KR:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c0f;
+    --surface: #111318;
+    --surface2: #181c22;
+    --border: #1e2530;
+    --border2: #2a3344;
+    --accent: #4fffb0;
+    --accent2: #00cfff;
+    --accent3: #ff6b6b;
+    --text: #d4e2f0;
+    --text2: #7a90a8;
+    --text3: #3d5168;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Noto Sans KR', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* grid bg */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(78,255,176,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(78,255,176,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 32px 24px;
+  }
+
+  /* HEADER */
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 40px;
+    animation: fadeDown 0.6s ease both;
+  }
+
+  .logo-mark {
+    width: 44px;
+    height: 44px;
+    border: 1.5px solid var(--accent);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: 18px;
+    color: var(--accent);
+    font-weight: 700;
+    flex-shrink: 0;
+    box-shadow: 0 0 16px rgba(78,255,176,0.15);
+  }
+
+  .header-text h1 {
+    font-family: var(--mono);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: 0.04em;
+  }
+
+  .header-text p {
+    font-size: 12px;
+    color: var(--text3);
+    font-family: var(--mono);
+    letter-spacing: 0.08em;
+    margin-top: 2px;
+  }
+
+  .tag {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 12px;
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    color: var(--text3);
+    letter-spacing: 0.06em;
+  }
+
+  /* GREETING SCREEN */
+  #greeting-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+    animation: fadeIn 0.8s ease both;
+  }
+
+  .terminal-card {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 16px;
+    padding: 40px 48px;
+    max-width: 560px;
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .terminal-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.6;
+  }
+
+  .term-dots {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 28px;
+  }
+
+  .term-dots span {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--border2);
+  }
+  .term-dots span:nth-child(1) { background: #ff6058; }
+  .term-dots span:nth-child(2) { background: #ffbe2e; }
+  .term-dots span:nth-child(3) { background: #28cb41; }
+
+  .term-line {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text2);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .term-line .prompt { color: var(--accent); flex-shrink: 0; }
+  .term-line.big { font-size: 22px; font-weight: 700; color: var(--text); font-family: var(--mono); margin: 16px 0 8px; }
+  .term-line.big .prompt { color: var(--accent); font-size: 22px; }
+
+  .term-question {
+    font-family: var(--sans);
+    font-size: 16px;
+    color: var(--text);
+    margin: 24px 0 8px;
+    font-weight: 500;
+  }
+
+  .term-sub {
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--text2);
+    margin-bottom: 28px;
+    line-height: 1.6;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 12px;
+  }
+
+  .btn {
+    flex: 1;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-family: var(--mono);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+
+  .btn-yes {
+    background: var(--accent);
+    color: #000;
+    border: none;
+  }
+  .btn-yes:hover { background: #6fffbe; transform: translateY(-1px); box-shadow: 0 4px 20px rgba(78,255,176,0.3); }
+
+  .btn-no {
+    background: transparent;
+    color: var(--text2);
+    border: 1px solid var(--border2);
+  }
+  .btn-no:hover { border-color: var(--accent2); color: var(--accent2); transform: translateY(-1px); }
+
+  /* EXPLAIN */
+  .explain-box {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-left: 3px solid var(--accent2);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin: 20px 0 24px;
+  }
+
+  .explain-box p {
+    font-size: 14px;
+    color: var(--text2);
+    line-height: 1.75;
+    font-family: var(--sans);
+  }
+
+  .explain-box .formula {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--accent2);
+    background: rgba(0,207,255,0.06);
+    padding: 8px 12px;
+    border-radius: 6px;
+    margin-top: 10px;
+    display: block;
+  }
+
+  /* MAIN LAYOUT */
+  #main-screen {
+    display: none;
+    gap: 20px;
+    animation: fadeIn 0.5s ease both;
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 20px;
+    align-items: start;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 16px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border2), transparent);
+  }
+
+  .card-header {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .card-header .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    flex-shrink: 0;
+  }
+
+  .card-header h2 {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text2);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .card-header .count-badge {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    background: rgba(78,255,176,0.08);
+    border: 1px solid rgba(78,255,176,0.2);
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+
+  .card-body { padding: 24px; }
+
+  /* INPUTS */
+  .field-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+
+  .input-wrap { position: relative; }
+
+  .input-wrap input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-family: var(--mono);
+    font-size: 15px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .input-wrap input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(78,255,176,0.08);
+  }
+
+  .input-wrap input.valid { border-color: rgba(78,255,176,0.5); }
+  .input-wrap input.invalid { border-color: rgba(255,107,107,0.5); }
+
+  .input-hint {
+    font-family: var(--mono);
+    font-size: 11px;
+    margin-top: 6px;
+    display: block;
+    min-height: 16px;
+    transition: color 0.2s;
+  }
+
+  .hint-ok { color: var(--accent); }
+  .hint-err { color: var(--accent3); }
+  .hint-dim { color: var(--text3); }
+
+  /* MODE TABS */
+  .mode-tabs {
+    display: flex;
+    gap: 0;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    padding: 4px;
+    margin-bottom: 16px;
+  }
+
+  .mode-tab {
+    flex: 1;
+    padding: 9px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text3);
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.06em;
+  }
+
+  .mode-tab.active {
+    background: var(--accent);
+    color: #000;
+    font-weight: 700;
+  }
+
+  .mode-tab:not(.active):hover { color: var(--text2); }
+
+  /* TEXTAREA */
+  .textarea-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--text);
+    resize: vertical;
+    min-height: 100px;
+    outline: none;
+    transition: border-color 0.2s;
+    line-height: 1.6;
+  }
+
+  textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(78,255,176,0.06); }
+
+  /* RUN BUTTON */
+  .run-btn {
+    width: 100%;
+    margin-top: 16px;
+    padding: 14px;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 10px;
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.06em;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .run-btn:hover { background: #6fffbe; transform: translateY(-1px); box-shadow: 0 6px 24px rgba(78,255,176,0.25); }
+  .run-btn:active { transform: translateY(0); }
+
+  /* OUTPUT */
+  .output-area {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    display: none;
+  }
+
+  .output-area.show { display: block; }
+
+  .output-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .output-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .output-text {
+    background: var(--surface2);
+    border: 1px solid rgba(78,255,176,0.2);
+    border-radius: 10px;
+    padding: 16px;
+    font-family: var(--mono);
+    font-size: 15px;
+    color: var(--accent);
+    word-break: break-all;
+    line-height: 1.7;
+    min-height: 60px;
+    position: relative;
+  }
+
+  .output-text.error {
+    border-color: rgba(255,107,107,0.3);
+    color: var(--accent3);
+  }
+
+  .copy-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(78,255,176,0.1);
+    border: 1px solid rgba(78,255,176,0.2);
+    border-radius: 6px;
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .copy-btn:hover { background: rgba(78,255,176,0.2); }
+
+  /* CASES TABLE */
+  .filter-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .filter-input {
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    border-radius: 7px;
+    padding: 7px 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text2);
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+
+  .filter-input:focus { border-color: var(--accent); }
+  .filter-input::placeholder { color: var(--text3); }
+
+  .table-wrap {
+    height: 460px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border2) transparent;
+  }
+
+  .table-wrap::-webkit-scrollbar { width: 4px; }
+  .table-wrap::-webkit-scrollbar-track { background: transparent; }
+  .table-wrap::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead tr {
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+    z-index: 2;
+  }
+
+  th {
+    padding: 10px 16px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-weight: 500;
+  }
+
+  td {
+    padding: 8px 16px;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text2);
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+
+  tr:hover td { background: var(--surface2); }
+
+  tr.highlight td {
+    background: rgba(78,255,176,0.06);
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .more-row td {
+    text-align: center;
+    color: var(--text3);
+    font-size: 11px;
+    padding: 12px;
+  }
+
+  /* KEY INFO */
+  .key-info {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .key-chip {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 10px 14px;
+  }
+
+  .key-chip .kc-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+  }
+
+  .key-chip .kc-val {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent2);
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .slide-in { animation: fadeIn 0.4s ease both; }
+
+  /* CURSOR BLINK */
+  .blink {
+    display: inline-block;
+    width: 8px;
+    height: 14px;
+    background: var(--accent);
+    margin-left: 2px;
+    vertical-align: middle;
+    animation: blink 1s step-end infinite;
+  }
+
+  @keyframes blink { 50% { opacity: 0; } }
+
+  @media (max-width: 900px) {
+    .two-col { grid-template-columns: 1fr; }
+    .terminal-card { padding: 28px 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="logo-mark">Af</div>
+    <div class="header-text">
+      <h1>AFFINE CIPHER</h1>
+      <p>암호화 · 복호화 도구</p>
+    </div>
+    <span class="tag">v1.0</span>
+  </div>
+
+  <!-- GREETING -->
+  <div id="greeting-screen">
+    <div class="terminal-card">
+      <div class="term-dots">
+        <span></span><span></span><span></span>
+      </div>
+      <div class="term-line"><span class="prompt">$</span> <span>system.init()</span></div>
+      <div class="term-line big"><span class="prompt">&gt;</span> 안녕하세요!<span class="blink"></span></div>
+      <div class="term-line"><span class="prompt">//</span> <span>아핀 암호 도구에 오신 것을 환영합니다.</span></div>
+
+      <p class="term-question">아핀 암호(Affine Cipher)를 알고 계신가요?</p>
+      <p class="term-sub">알고 계시면 바로 시작하고, 모르시면 간단히 설명해 드릴게요.</p>
+
+      <div class="btn-row">
+        <button class="btn btn-yes" onclick="startDirect()">네, 알아요 →</button>
+        <button class="btn btn-no" onclick="showExplain()">아뇨, 알려주세요</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXPLAIN -->
+  <div id="explain-screen" style="display:none;">
+    <div class="terminal-card slide-in">
+      <div class="term-dots">
+        <span></span><span></span><span></span>
+      </div>
+      <div class="term-line"><span class="prompt">$</span> <span>affine.explain()</span></div>
+      <div class="term-line big"><span class="prompt">&gt;</span> 아핀 암호란?</div>
+
+      <div class="explain-box">
+        <p>각 알파벳 문자를 숫자(A=0 ~ Z=25)로 바꾼 뒤, 두 키 값 <strong style="color:var(--accent2)">a</strong>와 <strong style="color:var(--accent2)">b</strong>로 수학 공식을 적용해 새 문자로 치환하는 암호예요.<br>단, <strong style="color:var(--accent)">a</strong>는 26과 서로소(공약수가 1)여야 복호화가 가능합니다.</p>
+        <code class="formula">암호화: E(x) = (a·x + b) mod 26<br>복호화: D(y) = a⁻¹·(y − b) mod 26</code>
+      </div>
+
+      <p class="term-sub" style="margin-bottom:20px;">이제 직접 암호를 만들고 풀어보세요!</p>
+
+      <button class="btn btn-yes" onclick="startMain()" style="display:block;width:100%;text-align:center;">시작하기 →</button>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div id="main-screen">
+    <div class="two-col">
+
+      <!-- LEFT: CIPHER TOOL -->
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <span class="dot"></span>
+            <h2>암호화 / 복호화</h2>
+          </div>
+          <div class="card-body">
+
+            <div id="key-info-row" class="key-info" style="display:none;">
+              <div class="key-chip">
+                <div class="kc-label">a⁻¹ mod 26</div>
+                <div class="kc-val" id="kc-inv">—</div>
+              </div>
+              <div class="key-chip">
+                <div class="kc-label">gcd(a, 26)</div>
+                <div class="kc-val" id="kc-gcd">—</div>
+              </div>
+            </div>
+
+            <div class="input-grid">
+              <div>
+                <label class="field-label">a 값 (1 ~ 100)</label>
+                <div class="input-wrap">
+                  <input type="number" id="aval" min="1" max="100" placeholder="예: 5" oninput="onKeyInput()">
+                </div>
+                <span class="input-hint hint-dim" id="a-hint">gcd(a, 26) = 1 이어야 합니다</span>
+              </div>
+              <div>
+                <label class="field-label">b 값 (0 ~ 100)</label>
+                <div class="input-wrap">
+                  <input type="number" id="bval" min="0" max="100" placeholder="예: 8" oninput="onKeyInput()">
+                </div>
+                <span class="input-hint hint-dim" id="b-hint">0 이상 100 이하</span>
+              </div>
+            </div>
+
+            <div class="mode-tabs">
+              <button class="mode-tab active" id="tab-enc" onclick="setMode('enc')">암호화 (Encrypt)</button>
+              <button class="mode-tab" id="tab-dec" onclick="setMode('dec')">복호화 (Decrypt)</button>
+            </div>
+
+            <label class="textarea-label" id="input-label">평문 입력</label>
+            <textarea id="input-text" placeholder="영문 텍스트를 입력하세요..."></textarea>
+
+            <button class="run-btn" onclick="runCipher()">▶  실행</button>
+
+            <div class="output-area" id="output-area">
+              <div class="output-label" id="output-label">결과</div>
+              <div class="output-text" id="output-text">
+                <button class="copy-btn" onclick="copyResult()">복사</button>
+                <span id="output-content"></span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: CASES TABLE -->
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <span class="dot" style="background:var(--accent2);box-shadow:0 0 8px var(--accent2);"></span>
+            <h2>유효 키 경우의 수</h2>
+            <span class="count-badge" id="case-count-badge">계산 중...</span>
+          </div>
+
+          <div class="filter-row">
+            <input class="filter-input" type="number" id="filter-a" placeholder="a 필터" oninput="renderTable()">
+            <input class="filter-input" type="number" id="filter-b" placeholder="b 필터" oninput="renderTable()">
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>a</th>
+                  <th>b</th>
+                  <th>a⁻¹ mod 26</th>
+                  <th>유효</th>
+                </tr>
+              </thead>
+              <tbody id="cases-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+const VALID_A_LIST = [];
+let allCases = [];
+let currentMode = 'enc';
+
+function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
+
+function modInverse(a, m) {
+  a = ((a % m) + m) % m;
+  for (let i = 1; i < m; i++) {
+    if ((a * i) % m === 1) return i;
+  }
+  return null;
+}
+
+// Build all cases
+(function() {
+  for (let a = 1; a <= 100; a++) {
+    const g = gcd(a, 26);
+    const inv = g === 1 ? modInverse(a, 26) : null;
+    if (g === 1) VALID_A_LIST.push(a);
+    for (let b = 0; b <= 100; b++) {
+      if (g === 1) {
+        allCases.push({ a, b, inv, valid: true });
+      }
+    }
+  }
+})();
+
+function startDirect() {
+  document.getElementById('greeting-screen').style.display = 'none';
+  showMain();
+}
+
+function showExplain() {
+  document.getElementById('greeting-screen').style.display = 'none';
+  document.getElementById('explain-screen').style.display = 'flex';
+  document.getElementById('explain-screen').style.justifyContent = 'center';
+  document.getElementById('explain-screen').style.minHeight = '60vh';
+  document.getElementById('explain-screen').style.alignItems = 'center';
+  document.getElementById('explain-screen').style.flexDirection = 'column';
+}
+
+function startMain() {
+  document.getElementById('explain-screen').style.display = 'none';
+  showMain();
+}
+
+function showMain() {
+  const ms = document.getElementById('main-screen');
+  ms.style.display = 'block';
+  renderTable();
+  updateCaseCount();
+}
+
+function setMode(m) {
+  currentMode = m;
+  document.getElementById('tab-enc').className = 'mode-tab' + (m === 'enc' ? ' active' : '');
+  document.getElementById('tab-dec').className = 'mode-tab' + (m === 'dec' ? ' active' : '');
+  document.getElementById('input-label').textContent = m === 'enc' ? '평문 입력' : '암호문 입력';
+  document.getElementById('input-text').placeholder = m === 'enc' ? '영문 텍스트를 입력하세요...' : '복호화할 암호문을 입력하세요...';
+  document.getElementById('output-area').classList.remove('show');
+}
+
+function onKeyInput() {
+  const a = parseInt(document.getElementById('aval').value);
+  const b = parseInt(document.getElementById('bval').value);
+  const aInput = document.getElementById('aval');
+  const bInput = document.getElementById('bval');
+  const aHint = document.getElementById('a-hint');
+  const bHint = document.getElementById('b-hint');
+  const keyInfoRow = document.getElementById('key-info-row');
+
+  // a validation
+  if (!isNaN(a)) {
+    if (a < 1 || a > 100) {
+      aInput.className = 'invalid';
+      aHint.textContent = '범위 초과 (1 ~ 100)';
+      aHint.className = 'input-hint hint-err';
+    } else if (gcd(a, 26) !== 1) {
+      aInput.className = 'invalid';
+      aHint.textContent = `gcd(${a}, 26) = ${gcd(a, 26)} — 유효하지 않음`;
+      aHint.className = 'input-hint hint-err';
+    } else {
+      aInput.className = 'valid';
+      const inv = modInverse(a, 26);
+      aHint.textContent = `✓ 유효 — a⁻¹ mod 26 = ${inv}`;
+      aHint.className = 'input-hint hint-ok';
+      document.getElementById('kc-inv').textContent = inv;
+      document.getElementById('kc-gcd').textContent = '1';
+      keyInfoRow.style.display = 'grid';
+    }
+  } else {
+    aInput.className = '';
+    aHint.textContent = 'gcd(a, 26) = 1 이어야 합니다';
+    aHint.className = 'input-hint hint-dim';
+    keyInfoRow.style.display = 'none';
+  }
+
+  // b validation
+  if (!isNaN(b)) {
+    if (b < 0 || b > 100) {
+      bInput.className = 'invalid';
+      bHint.textContent = '범위 초과 (0 ~ 100)';
+      bHint.className = 'input-hint hint-err';
+    } else {
+      bInput.className = 'valid';
+      bHint.textContent = '✓ 유효';
+      bHint.className = 'input-hint hint-ok';
+    }
+  } else {
+    bInput.className = '';
+    bHint.textContent = '0 이상 100 이하';
+    bHint.className = 'input-hint hint-dim';
+  }
+
+  renderTable();
+}
+
+function affineEnc(text, a, b) {
+  return text.split('').map(c => {
+    if (/[a-z]/.test(c)) return String.fromCharCode(((a * (c.charCodeAt(0) - 97) + b) % 26 + 26) % 26 + 97);
+    if (/[A-Z]/.test(c)) return String.fromCharCode(((a * (c.charCodeAt(0) - 65) + b) % 26 + 26) % 26 + 65);
+    return c;
+  }).join('');
+}
+
+function affineDec(text, a, b) {
+  const inv = modInverse(a, 26);
+  return text.split('').map(c => {
+    if (/[a-z]/.test(c)) return String.fromCharCode(((inv * ((c.charCodeAt(0) - 97 - b) % 26 + 26)) % 26 + 26) % 26 + 97);
+    if (/[A-Z]/.test(c)) return String.fromCharCode(((inv * ((c.charCodeAt(0) - 65 - b) % 26 + 26)) % 26 + 26) % 26 + 65);
+    return c;
+  }).join('');
+}
+
+function runCipher() {
+  const a = parseInt(document.getElementById('aval').value);
+  const b = parseInt(document.getElementById('bval').value);
+  const text = document.getElementById('input-text').value;
+  const oa = document.getElementById('output-area');
+  const ot = document.getElementById('output-text');
+  const oc = document.getElementById('output-content');
+  const ol = document.getElementById('output-label');
+
+  oa.classList.add('show');
+
+  if (isNaN(a) || isNaN(b)) {
+    ot.className = 'output-text error';
+    oc.textContent = '오류: a와 b 값을 올바르게 입력해주세요.';
+    return;
+  }
+  if (a < 1 || a > 100) {
+    ot.className = 'output-text error';
+    oc.textContent = '오류: a는 1 이상 100 이하여야 합니다.';
+    return;
+  }
+  if (b < 0 || b > 100) {
+    ot.className = 'output-text error';
+    oc.textContent = '오류: b는 0 이상 100 이하여야 합니다.';
+    return;
+  }
+  if (gcd(a, 26) !== 1) {
+    ot.className = 'output-text error';
+    oc.textContent = `오류: a=${a}는 26과 서로소가 아닙니다. 다른 a 값을 선택해 주세요.`;
+    return;
+  }
+  if (!text.trim()) {
+    ot.className = 'output-text error';
+    oc.textContent = '오류: 텍스트를 입력해주세요.';
+    return;
+  }
+
+  const result = currentMode === 'enc' ? affineEnc(text, a, b) : affineDec(text, a, b);
+  ot.className = 'output-text';
+  ol.textContent = currentMode === 'enc' ? '암호문 결과' : '복호화 결과';
+  oc.textContent = result;
+  renderTable();
+}
+
+function copyResult() {
+  const txt = document.getElementById('output-content').textContent;
+  if (!txt) return;
+  navigator.clipboard.writeText(txt).then(() => {
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = '완료!';
+    setTimeout(() => btn.textContent = '복사', 1500);
+  });
+}
+
+function updateCaseCount() {
+  const total = allCases.length;
+  document.getElementById('case-count-badge').textContent = `${total.toLocaleString()}가지`;
+}
+
+function renderTable() {
+  const fa = document.getElementById('filter-a')?.value?.trim();
+  const fb = document.getElementById('filter-b')?.value?.trim();
+  const curA = parseInt(document.getElementById('aval')?.value);
+  const curB = parseInt(document.getElementById('bval')?.value);
+
+  let rows = allCases;
+  if (fa) rows = rows.filter(r => String(r.a).includes(fa));
+  if (fb) rows = rows.filter(r => String(r.b).includes(fb));
+
+  const tbody = document.getElementById('cases-body');
+  if (!tbody) return;
+
+  const MAX = 300;
+  const show = rows.slice(0, MAX);
+
+  tbody.innerHTML = show.map(r => {
+    const hi = (!isNaN(curA) && !isNaN(curB) && r.a === curA && r.b === curB) ? 'highlight' : '';
+    return `<tr class="${hi}">
+      <td>${r.a}</td>
+      <td>${r.b}</td>
+      <td>${r.inv}</td>
+      <td style="color:var(--accent)">✓</td>
+    </tr>`;
+  }).join('');
+
+  if (rows.length > MAX) {
+    tbody.innerHTML += `<tr class="more-row"><td colspan="4">... 외 ${(rows.length - MAX).toLocaleString()}개 더 있습니다 (필터를 사용하세요)</td></tr>`;
+  }
+
+  // Update count badge based on filter
+  const countBadge = document.getElementById('case-count-badge');
+  if (countBadge) {
+    if (fa || fb) {
+      countBadge.textContent = `${rows.length.toLocaleString()}가지 (필터됨)`;
+    } else {
+      countBadge.textContent = `${allCases.length.toLocaleString()}가지`;
+    }
+  }
+}
+</script>
+</body>
+</html>
